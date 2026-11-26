@@ -37,21 +37,30 @@ class WebhookVerificationTest < ActionController::TestCase
 
   test "authorized requests should be successful" do
     with_application_test_routes do
-      params = { foo: "anything" }
-      valid_hmac = "yCGX/RrK4fcuNtr3ztk5tQGsOBjcAzHpGLdMUrbV8yI=" # Valid hmac using the new secret
-      @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] = valid_hmac
-      post :webhook_action, params: params
+      post_signed('{"foo":"anything"}', "secret")
       assert_response :ok
     end
   end
 
   test "authorized request validated with old secret should be successful" do
     with_application_test_routes do
-      params = { foo: "anything" }
-      valid_hmac = "XqRcjrSv57VACn6apEO9znyu/wkN1VC7QxdSPwK3Hzs=" # Valid hmac using the old secret
-      @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] = valid_hmac
-      post :webhook_action, params: params
+      post_signed('{"foo":"anything"}', "old_secret")
       assert_response :ok
+    end
+  end
+
+  test "signed request whose body is not a JSON object returns bad request" do
+    with_application_test_routes do
+      [
+        "foo=anything&shop=other.myshopify.com",
+        "[1]",
+        '"foo"',
+        "not json",
+        '/*=*/{"shop_domain":"other.myshopify.com"}/*&shop=mine.myshopify.com&~=*/',
+      ].each do |body|
+        post_signed(body, "secret")
+        assert_response :bad_request
+      end
     end
   end
 
@@ -79,6 +88,13 @@ class WebhookVerificationTest < ActionController::TestCase
   end
 
   private
+
+  def post_signed(body, secret)
+    @request.headers["CONTENT_TYPE"] = "application/json"
+    @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] =
+      Base64.strict_encode64(OpenSSL::HMAC.digest("sha256", secret, body))
+    post :webhook_action, body: body
+  end
 
   def with_application_test_routes
     with_routing do |set|
