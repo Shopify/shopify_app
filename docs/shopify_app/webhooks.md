@@ -18,6 +18,13 @@ rails g shopify_app:add_declarative_webhook --topic carts/update --path webhooks
 
 This will add a new controller, job, and route to your application. The controller will verify the webhook and queue the job to process the webhook. The job will be responsible for processing the webhook data.
 
+### Consuming Events
+[Events](https://shopify.dev/docs/apps/build/events) subscriptions (`[[events.subscription]]` in `shopify.app.toml`) are delivered with `Shopify-*` headers instead of `X-Shopify-*`. `ShopifyApp::WebhookVerification` accepts both, so you can scaffold an Events route with the same generator:
+
+```bash
+rails g shopify_app:add_declarative_webhook --topic Product --path webhooks/product_events
+```
+
 ## Manage shop-specific webhooks using `ShopifyApp::WebhooksManager`
 
 See [`ShopifyApp::WebhooksManager`](/lib/shopify_app/managers/webhooks_manager.rb).

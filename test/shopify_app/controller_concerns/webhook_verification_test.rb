@@ -104,8 +104,8 @@ class WebhookVerificationTest < ActionController::TestCase
     with_application_test_routes do
       params = { foo: "anything" }
       valid_hmac = "yCGX/RrK4fcuNtr3ztk5tQGsOBjcAzHpGLdMUrbV8yI="
-      @request.headers["HTTP_SHOPIFY_HMAC_SHA256"] = valid_hmac      # New format (valid)
-      @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] = "invalid_hmac" # Legacy format (invalid)
+      @request.headers["HTTP_SHOPIFY_HMAC_SHA256"] = valid_hmac
+      @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] = "invalid_hmac"
       post :webhook_action, params: params
       assert_response :ok
     end
