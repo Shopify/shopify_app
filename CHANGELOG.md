@@ -1,6 +1,7 @@
 Unreleased
 ----------
 - `WebhooksManagerJob` now looks up the shop's current session (via `with_shopify_session` when the shop storage supports it) instead of only using the `shop_token` it was queued with, so a job that runs after an expiring access token was refreshed no longer fails with `HttpResponseError`. `shop_token` is now optional and is used only as a fallback when no stored session exists.
+- Verify webhooks sent with the `Shopify-*` headers that [Events](https://shopify.dev/docs/apps/build/events) use, as well as the `X-Shopify-*` headers. Requires `shopify_api` 16.2 or later. [#2052](https://github.com/Shopify/shopify_app/pull/2052)
 - Reject a unified Admin `shop` param (`admin.shopify.com/store/<handle>`) whose store handle has characters other than `a-z`, `0-9`, `_` and `-`. Before, `SessionsController` built the OAuth redirect from that handle, and a control character in it raised `ActionController::Redirecting::UnsafeRedirectError` (a 500).
 - Omit the ID token from error logs when token exchange rejects it.
 - Redirect to login instead of raising `ArgumentError` when an OAuth callback request is missing required query parameters.
