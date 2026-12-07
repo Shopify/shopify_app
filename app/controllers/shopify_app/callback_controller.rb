@@ -99,6 +99,8 @@ module ShopifyApp
       else
         redirect_to(return_address)
       end
+    rescue ShopifyAPI::Errors::InvalidShopError
+      redirect_to(ShopifyApp.configuration.root_url)
     end
 
     def fully_formed_url?(return_to)
