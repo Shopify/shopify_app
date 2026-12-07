@@ -1,5 +1,8 @@
 Unreleased
 ----------
+
+23.0.4 (December 7, 2026)
+----------
 - Require `shopify_api` 16.4.1 or later
 - `WebhookVerification` now responds with 400 to signed requests whose body isn't a JSON object. `shopify_app` only creates JSON webhook subscriptions. If your app also receives XML-format webhooks from subscriptions created another way, switch them to JSON before upgrading.
 - Verify webhooks sent with the `Shopify-*` headers that [Events](https://shopify.dev/docs/apps/build/events) use, as well as the `X-Shopify-*` headers. Requires `shopify_api` 16.2 or later. [#2052](https://github.com/Shopify/shopify_app/pull/2052)
