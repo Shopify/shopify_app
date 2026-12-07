@@ -165,6 +165,27 @@ module ShopifyApp
       assert_redirected_to ShopifyApp.configuration.root_url
     end
 
+    test "#callback ignores return_to when the API library rejects the embedded host" do
+      mock_oauth
+      session[:return_to] = "https://example.com/return_to?foo=bar"
+      ShopifyAPI::Auth.expects(:embedded_app_url).with(@callback_params[:host])
+        .raises(ShopifyAPI::Errors::InvalidShopError)
+
+      get :callback, params: @callback_params
+
+      assert_redirected_to ShopifyApp.configuration.root_url
+      assert_nil session[:return_to]
+    end
+
+    test "#callback re-raises unexpected errors when building the embedded app URL" do
+      mock_oauth
+      ShopifyAPI::Auth.expects(:embedded_app_url).with(@callback_params[:host]).raises(StandardError)
+
+      assert_raises StandardError do
+        get :callback, params: @callback_params
+      end
+    end
+
     test "#callback sets the shopify_user_id in the Rails session when session is online" do
       ShopifyApp::SessionRepository.shop_storage.store(@stubbed_session)
       ShopifyApp::SessionRepository.user_storage = ShopifyApp::InMemoryUserSessionStore
