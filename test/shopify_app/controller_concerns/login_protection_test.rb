@@ -36,6 +36,7 @@ class LoginProtectionController < ActionController::Base
     render(json: {
       requested_shopify_domain: requested_shopify_domain,
       authenticated_shopify_domain: authenticated_shopify_domain,
+      current_shopify_domain: current_shopify_domain,
     })
   end
 
@@ -539,6 +540,19 @@ class LoginProtectionControllerTest < ActionController::TestCase
     end
   end
 
+  test "non-String shop params from a JSON body do not change the current shop" do
+    with_application_test_routes do
+      [1234, true].each do |shop|
+        post :shop_context, params: { shop: shop }, as: :json
+
+        assert_response :ok
+        context = JSON.parse(response.body)
+        assert_nil context["requested_shopify_domain"]
+        assert_equal @shop, context["current_shopify_domain"]
+      end
+    end
+  end
+
   test "#fullpage_redirect_to sends a post message to that shop in the shop param" do
     with_application_test_routes do
       example_shop = "shop.myshopify.com"
@@ -675,6 +689,7 @@ class LoginProtectionControllerTest < ActionController::TestCase
         get "/second_login" => "login_protection#second_login"
         get "/redirect" => "login_protection#redirect"
         get "/shop_context" => "login_protection#shop_context"
+        post "/shop_context" => "login_protection#shop_context"
         get "/raise_unauthorized" => "login_protection#raise_unauthorized"
         get "/raise_not_found" => "login_protection#raise_not_found"
         get "/index_with_headers" => "login_protection#index_with_headers"

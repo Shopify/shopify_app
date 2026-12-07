@@ -1,5 +1,6 @@
 Unreleased
 ----------
+- Harden `shop` param handling on the `LoginProtection` path: values that aren't strings are now ignored.
 
 23.0.4 (December 7, 2026)
 ----------
