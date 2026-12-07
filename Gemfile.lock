@@ -1,11 +1,11 @@
 PATH
   remote: .
   specs:
-    shopify_app (23.0.3)
+    shopify_app (23.0.4)
       addressable (~> 2.7)
       rails (>= 7.1, < 9)
       redirect_safely (~> 1.0)
-      shopify_api (~> 16.2)
+      shopify_api (>= 16.4.1, < 17)
       sprockets-rails
 
 GEM
@@ -161,11 +161,11 @@ GEM
     net-smtp (0.5.1)
       net-protocol
     nio4r (2.7.5)
-    nokogiri (1.18.10-arm64-darwin)
+    nokogiri (1.19.7-arm64-darwin)
       racc (~> 1.4)
-    nokogiri (1.18.10-x86_64-darwin)
+    nokogiri (1.19.7-x86_64-darwin)
       racc (~> 1.4)
-    nokogiri (1.18.10-x86_64-linux-gnu)
+    nokogiri (1.19.7-x86_64-linux-gnu)
       racc (~> 1.4)
     oj (3.16.13)
       bigdecimal (>= 3.0)
@@ -271,12 +271,14 @@ GEM
     ruby-progressbar (1.13.0)
     ruby2_keywords (0.0.5)
     securerandom (0.4.1)
-    shopify_api (16.2.0)
+    shopify_api (16.4.1)
       activesupport
+      addressable (~> 2.7)
       concurrent-ruby
       hash_diff
       httparty
       jwt
+      logger
       oj
       openssl
       securerandom
@@ -291,9 +293,9 @@ GEM
       actionpack (>= 6.1)
       activesupport (>= 6.1)
       sprockets (>= 3.0.0)
-    sqlite3 (2.7.4-arm64-darwin)
-    sqlite3 (2.7.4-x86_64-darwin)
-    sqlite3 (2.7.4-x86_64-linux-gnu)
+    sqlite3 (2.10.2-arm64-darwin)
+    sqlite3 (2.10.2-x86_64-darwin)
+    sqlite3 (2.10.2-x86_64-linux-gnu)
     stringio (3.1.8)
     syntax_tree (6.1.1)
       prettier_print (>= 1.2.0)
