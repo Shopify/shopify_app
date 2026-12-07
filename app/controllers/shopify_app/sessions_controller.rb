@@ -4,6 +4,7 @@ module ShopifyApp
   class SessionsController < ActionController::Base
     include ShopifyApp::LoginProtection
     include ShopifyApp::RedirectForEmbedded
+    include ShopifyApp::FrameAncestors
 
     layout false, only: :new
 

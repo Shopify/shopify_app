@@ -1,5 +1,6 @@
 Unreleased
 ----------
+- Set a `frame-ancestors` Content Security Policy on the `SessionsController` actions (`new`, `create`, `patch_shopify_id_token`) that remove `X-Frame-Options`, so those responses can only be framed by the shop and Shopify admin. [#2093](https://github.com/Shopify/shopify_app/issues/2093)
 
 23.0.4 (December 7, 2026)
 ----------
