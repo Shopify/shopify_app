@@ -90,7 +90,7 @@ class UtilsTest < ActiveSupport::TestCase
     end
   end
 
-  [1234, true, nil, ["store.myshopify.com"], { shop: "store.myshopify.com" }].each do |bad_value|
+  [1234, true, false, nil, ["store.myshopify.com"], { shop: "store.myshopify.com" }].each do |bad_value|
     test "sanitize_shop_domain rejects a non-String value (#{bad_value.inspect})" do
       assert_nil ShopifyApp::Utils.sanitize_shop_domain(bad_value)
     end

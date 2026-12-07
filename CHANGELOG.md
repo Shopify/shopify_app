@@ -1,6 +1,6 @@
 Unreleased
 ----------
-- Harden `shop` param handling on the `LoginProtection` path: values that aren't strings are now ignored.
+- Harden `shop` param handling on the `LoginProtection` path: values that aren't strings are now ignored, and `current_shopify_domain` now prefers the shop from the session, matching token exchange.
 
 23.0.4 (December 7, 2026)
 ----------

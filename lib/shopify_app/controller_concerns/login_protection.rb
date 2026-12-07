@@ -193,12 +193,13 @@ module ShopifyApp
 
     def fullpage_redirect_to(url)
       if ShopifyApp.configuration.embedded_app?
-        raise ::ShopifyApp::ShopifyDomainNotFound if current_shopify_domain.nil?
+        shopify_domain = login_flow_shopify_domain
+        raise ::ShopifyApp::ShopifyDomainNotFound if shopify_domain.nil?
 
         render(
           "shopify_app/shared/redirect",
           layout: false,
-          locals: { url: url, current_shopify_domain: current_shopify_domain, is_iframe: embedded? },
+          locals: { url: url, current_shopify_domain: shopify_domain, is_iframe: embedded? },
         )
       else
         redirect_to(url)
@@ -214,15 +215,21 @@ module ShopifyApp
     end
 
     def current_shopify_domain
-      shopify_domain = requested_shopify_domain || authenticated_shopify_domain
+      shopify_domain = authenticated_shopify_domain || requested_shopify_domain
       ShopifyApp::Logger.info("Installed store  - #{shopify_domain} deduced from user session")
       shopify_domain
     end
 
-    def return_address
-      return base_return_address if current_shopify_domain.nil?
+    # Login and OAuth callback redirects go to the shop being logged into, which can differ from the session's shop.
+    def login_flow_shopify_domain
+      requested_shopify_domain || authenticated_shopify_domain
+    end
 
-      return_address_with_params(shop: current_shopify_domain, host: host)
+    def return_address
+      shopify_domain = login_flow_shopify_domain
+      return base_return_address if shopify_domain.nil?
+
+      return_address_with_params(shop: shopify_domain, host: host)
     rescue ::ShopifyApp::ShopifyDomainNotFound, ::ShopifyApp::ShopifyHostNotFound
       base_return_address
     end
