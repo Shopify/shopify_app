@@ -14,6 +14,8 @@ module ShopifyApp
       UNIFIED_ADMIN_STORE_HANDLE_REGEX = /\A[a-z0-9_-]+\z/
 
       def sanitize_shop_domain(shop_domain)
+        return unless shop_domain.is_a?(String)
+
         uri = uri_from_shop_domain(shop_domain)
         return if uri.nil? || uri.host.nil?
 

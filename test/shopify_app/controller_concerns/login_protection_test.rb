@@ -11,8 +11,8 @@ class LoginProtectionController < ActionController::Base
   include ShopifyApp::LoginProtection
   helper_method :current_shopify_session, :jwt_expire_at
 
-  around_action :activate_shopify_session, only: [:index]
-  before_action :login_again_if_different_user_or_shop, only: [:second_login]
+  before_action :login_again_if_different_user_or_shop, only: [:second_login, :protected_shop_context]
+  around_action :activate_shopify_session, only: [:index, :protected_shop_context]
 
   def index
     render(plain: "OK")
@@ -36,7 +36,12 @@ class LoginProtectionController < ActionController::Base
     render(json: {
       requested_shopify_domain: requested_shopify_domain,
       authenticated_shopify_domain: authenticated_shopify_domain,
+      current_shopify_domain: current_shopify_domain,
     })
+  end
+
+  def protected_shop_context
+    shop_context
   end
 
   def raise_unauthorized
@@ -536,6 +541,31 @@ class LoginProtectionControllerTest < ActionController::TestCase
       context = JSON.parse(response.body)
       assert_equal requested_shop, context["requested_shopify_domain"]
       assert_equal @shop, context["authenticated_shopify_domain"]
+      assert_equal @shop, context["current_shopify_domain"]
+    end
+  end
+
+  test "#current_shopify_domain falls back to the requested shop when there is no session" do
+    ShopifyApp::SessionRepository.stubs(:load_session).returns(nil)
+
+    with_application_test_routes do
+      get :shop_context, params: { shop: "other-shop.myshopify.com" }
+
+      assert_response :ok
+      assert_equal "other-shop.myshopify.com", JSON.parse(response.body)["current_shopify_domain"]
+    end
+  end
+
+  test "non-String shop params from a JSON body do not change the current shop" do
+    with_application_test_routes do
+      [1234, true, false].each do |shop|
+        post :protected_shop_context, params: { shop: shop }, as: :json
+
+        assert_response :ok
+        context = JSON.parse(response.body)
+        assert_nil context["requested_shopify_domain"]
+        assert_equal @shop, context["current_shopify_domain"]
+      end
     end
   end
 
@@ -675,6 +705,8 @@ class LoginProtectionControllerTest < ActionController::TestCase
         get "/second_login" => "login_protection#second_login"
         get "/redirect" => "login_protection#redirect"
         get "/shop_context" => "login_protection#shop_context"
+        post "/shop_context" => "login_protection#shop_context"
+        post "/protected_shop_context" => "login_protection#protected_shop_context"
         get "/raise_unauthorized" => "login_protection#raise_unauthorized"
         get "/raise_not_found" => "login_protection#raise_not_found"
         get "/index_with_headers" => "login_protection#index_with_headers"

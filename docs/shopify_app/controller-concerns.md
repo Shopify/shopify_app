@@ -23,6 +23,8 @@ Use this concern for any controller action that needs to make authenticated Shop
 
 When using the token exchange auth strategy, `current_shopify_domain` resolves to the authenticated shop from the verified ID token/session. Missing or invalid ID tokens use the configured invalid-token response path to get a fresh token. Request shop context is validated against the authenticated context before the action runs. If your app needs the `shop` query string for pre-auth bootstrap or routing, use `requested_shopify_domain` or an installation-only concern; do not use requested shop context for authorization or tenant scoping.
 
+Without token exchange, `current_shopify_domain` also resolves to the authenticated shop from the session, and falls back to the requested shop only when there is no session. Requests whose `shop` param names a different shop clear the session and redirect to login.
+
 In addition to session management, this concern handles localization, CSRF protection, embedded app settings, and billing enforcement.
 
 ## EnsureInstalled — Installation Check Only

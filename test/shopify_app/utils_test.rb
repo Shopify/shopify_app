@@ -90,6 +90,12 @@ class UtilsTest < ActiveSupport::TestCase
     end
   end
 
+  [1234, true, false, nil, ["store.myshopify.com"], { shop: "store.myshopify.com" }].each do |bad_value|
+    test "sanitize_shop_domain rejects a non-String value (#{bad_value.inspect})" do
+      assert_nil ShopifyApp::Utils.sanitize_shop_domain(bad_value)
+    end
+  end
+
   test "#unified_admin_path returns the path to shop" do
     expected = "https://admin.shopify.com/store/my-shop"
     assert_equal expected, ShopifyApp::Utils.unified_admin_path("my-shop")
