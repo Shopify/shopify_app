@@ -248,6 +248,15 @@ module ShopifyApp
       assert_redirected_to "https://#{@host}/admin/apps/key"
     end
 
+    test "#callback redirects to the embedded app url when the host param is a unified admin host" do
+      @callback_params[:host] = Base64.strict_encode64("admin.shopify.com/store/little-shoppe-of-horrors")
+      mock_oauth
+
+      get :callback, params: @callback_params
+
+      assert_redirected_to "https://admin.shopify.com/store/little-shoppe-of-horrors/apps/key"
+    end
+
     test "#callback redirects to the embedded app url when app is embedded and return_to is a path" do
       mock_oauth
       session[:return_to] = "/return_to/path"

@@ -1,5 +1,6 @@
 Unreleased
 ----------
+- Restore OAuth callback redirects for valid unified Admin hosts.
 
 23.0.5 (December 7, 2026)
 ----------
