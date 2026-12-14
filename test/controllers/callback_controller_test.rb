@@ -82,6 +82,34 @@ module ShopifyApp
       assert_equal flash[:error], "Could not log in to Shopify store"
     end
 
+    test "#callback redirects to login instead of raising when OAuth params are missing" do
+      ShopifyAPI::Auth::Oauth.expects(:validate_auth_callback).never
+
+      get :callback
+
+      assert_redirected_to(ShopifyApp.configuration.login_url)
+      assert_equal("Could not log in to Shopify store", flash[:error])
+    end
+
+    test "#callback redirects to login instead of raising when some OAuth params are missing or blank" do
+      ShopifyAPI::Auth::Oauth.expects(:validate_auth_callback).never
+
+      get :callback, params: { shop: SHOP_DOMAIN, code: "code", hmac: "" }
+
+      assert_redirected_to("#{ShopifyApp.configuration.login_url}?shop=#{SHOP_DOMAIN}")
+      assert_equal("Could not log in to Shopify store", flash[:error])
+    end
+
+    test "#callback redirects to login instead of raising when only one OAuth param is blank" do
+      ShopifyAPI::Auth::Oauth.expects(:validate_auth_callback).never
+
+      get :callback, params: @callback_params.merge(state: " ")
+
+      login_query = { host: @callback_params[:host], shop: SHOP_DOMAIN }.to_query
+      assert_redirected_to("#{ShopifyApp.configuration.login_url}?#{login_query}")
+      assert_equal("Could not log in to Shopify store", flash[:error])
+    end
+
     test "#callback rescued shopify errors will not be deprecated" do
       response = ShopifyAPI::Clients::HttpResponse.new(code: 500, headers: {}, body: "")
       error = ShopifyAPI::Errors::HttpResponseError.new(response: response)
@@ -135,6 +163,27 @@ module ShopifyApp
 
       get :callback, params: hacker_params
       assert_redirected_to ShopifyApp.configuration.root_url
+    end
+
+    test "#callback ignores return_to when the API library rejects the embedded host" do
+      mock_oauth
+      session[:return_to] = "https://example.com/return_to?foo=bar"
+      ShopifyAPI::Auth.expects(:embedded_app_url).with(@callback_params[:host])
+        .raises(ShopifyAPI::Errors::InvalidShopError)
+
+      get :callback, params: @callback_params
+
+      assert_redirected_to ShopifyApp.configuration.root_url
+      assert_nil session[:return_to]
+    end
+
+    test "#callback re-raises unexpected errors when building the embedded app URL" do
+      mock_oauth
+      ShopifyAPI::Auth.expects(:embedded_app_url).with(@callback_params[:host]).raises(StandardError)
+
+      assert_raises StandardError do
+        get :callback, params: @callback_params
+      end
     end
 
     test "#callback sets the shopify_user_id in the Rails session when session is online" do

@@ -16,12 +16,23 @@ module ShopifyApp
       data = request.raw_post
       unless hmac_valid?(data)
         ShopifyApp::Logger.debug("Webhook verification failed - HMAC invalid")
-        head(:unauthorized)
+        return head(:unauthorized)
+      end
+
+      unless json_object?(data)
+        ShopifyApp::Logger.debug("Webhook verification failed - body is not a JSON object")
+        head(:bad_request)
       end
     end
 
+    def json_object?(data)
+      data.lstrip.start_with?("{") && JSON.parse(data).is_a?(Hash)
+    rescue JSON::ParserError
+      false
+    end
+
     def shop_domain
-      request.headers["HTTP_X_SHOPIFY_SHOP_DOMAIN"]
+      shopify_header("shop-domain")
     end
   end
 end

@@ -1,6 +1,30 @@
 Unreleased
 ----------
-- [Patch] Fix sorbet errors in generated webhook handlers
+
+23.0.5 (December 7, 2026)
+----------
+- Harden `shop` param handling on the `LoginProtection` path: values that aren't strings are now ignored, and `current_shopify_domain` now prefers the shop from the session, matching token exchange.
+
+23.0.4 (December 7, 2026)
+----------
+- Require `shopify_api` 16.4.1 or later
+- `WebhookVerification` now responds with 400 to signed requests whose body isn't a JSON object. `shopify_app` only creates JSON webhook subscriptions. If your app also receives XML-format webhooks from subscriptions created another way, switch them to JSON before upgrading.
+- Verify webhooks sent with the `Shopify-*` headers that [Events](https://shopify.dev/docs/apps/build/events) use, as well as the `X-Shopify-*` headers. Requires `shopify_api` 16.2 or later. [#2052](https://github.com/Shopify/shopify_app/pull/2052)
+- Reject a unified Admin `shop` param (`admin.shopify.com/store/<handle>`) whose store handle has characters other than `a-z`, `0-9`, `_` and `-`. Before, `SessionsController` built the OAuth redirect from that handle, and a control character in it raised `ActionController::Redirecting::UnsafeRedirectError` (a 500).
+- Omit the ID token from error logs when token exchange rejects it.
+- Redirect to login instead of raising `ArgumentError` when an OAuth callback request is missing required query parameters.
+- Return 401 instead of raising `NoMethodError` when a webhook or extension request has a missing or blank `X-Shopify-Hmac-Sha256` header.
+- Render product titles as text in the generated embedded home page view instead of assigning them to `innerHTML`, preventing stored XSS from merchant-controlled product titles. [#2085](https://github.com/Shopify/shopify_app/pull/2085)
+
+23.0.3 (June 24, 2026)
+----------
+- Token-exchange requests whose `shop` query parameter does not match the authenticated shop are now rejected with 401. `current_shopify_domain` no longer reflects the `shop` parameter; use `requested_shopify_domain` when you need the requested/bootstrap shop value. [#2081](https://github.com/Shopify/shopify_app/pull/2081)
+- Harden embedded app host validation to prevent parser-differential open redirects. [#2078](https://github.com/Shopify/shopify_app/pull/2078)
+
+23.0.2 (May 22, 2026)
+----------
+- Validate host param in generated HomeController template to prevent open redirect [#2059](https://github.com/Shopify/shopify_app/pull/2059)
+- Fix sorbet errors in generated webhook handlers [#2047](https://github.com/Shopify/shopify_app/pull/2047)
 
 23.0.1 (December 22, 2025)
 - Fix engine initialization [#2040](https://github.com/Shopify/shopify_app/pull/2040)
