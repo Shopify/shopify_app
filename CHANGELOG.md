@@ -1,6 +1,9 @@
 Unreleased
 ----------
 
+23.0.6 (December 17, 2026)
+----------
+
 ### Patch Changes
 
 Harden request validation:
