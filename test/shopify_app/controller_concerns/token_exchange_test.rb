@@ -102,7 +102,7 @@ class TokenExchangeControllerTest < ActionController::TestCase
     @offline_session = ShopifyAPI::Auth::Session.new(id: "offline_session_1", shop: @shop)
 
     @offline_session_id = "offline_#{@shop}"
-    @online_session_id = "online_#{@user.id}"
+    @online_session_id = "#{@shop}_#{@user.id}"
 
     ShopifyApp.configuration.check_session_expiry_date = true
     ShopifyApp.configuration.custom_post_authenticate_tasks = MockPostAuthenticateTasks
@@ -347,6 +347,32 @@ class TokenExchangeControllerTest < ActionController::TestCase
       ShopifyAPI::Context.expects(:activate_session).with(@online_session)
 
       get :index, params: { shop: @shop }
+    end
+  end
+
+  test "Exchanges token when the stored user session belongs to another shop" do
+    other_shop_session = ShopifyAPI::Auth::Session.new(
+      id: "online_session_2",
+      shop: "other-shop.myshopify.com",
+      is_online: true,
+      associated_user: @user,
+    )
+    ShopifyApp::SessionRepository.user_storage = ShopifyApp::InMemoryUserSessionStore
+    ShopifyApp::SessionRepository.store_user_session(other_shop_session, @user)
+
+    with_application_test_routes do
+      ShopifyAPI::Utils::SessionUtils.stubs(:session_id_from_shopify_id_token).with(
+        id_token: @id_token,
+        online: true,
+      ).returns(@online_session_id)
+
+      ShopifyApp::Auth::TokenExchange.expects(:perform).with(@id_token) do
+        ShopifyApp::SessionRepository.store_session(@online_session)
+      end
+
+      ShopifyAPI::Context.expects(:activate_session).with(@online_session)
+
+      get :index
     end
   end
 

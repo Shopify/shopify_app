@@ -64,6 +64,14 @@ class WithShopifyIdTokenTest < ActionController::TestCase
     end
   end
 
+  test "#shopify_id_token returns nil if the id_token URL param isn't a string" do
+    with_application_test_routes do
+      get :index, params: { id_token: [@id_token] }
+
+      assert_nil @controller.shopify_id_token
+    end
+  end
+
   test "#shopify_id_token returns id token from URL params" do
     with_application_test_routes do
       get :index, params: { id_token: @id_token }

@@ -25,12 +25,6 @@ module ShopifyApp
       end
     end
 
-    def json_object?(data)
-      data.lstrip.start_with?("{") && JSON.parse(data).is_a?(Hash)
-    rescue JSON::ParserError
-      false
-    end
-
     def shop_domain
       shopify_header("shop-domain")
     end

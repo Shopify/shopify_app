@@ -11,7 +11,8 @@ module ShopifyApp
     private
 
     def valid_session_token?
-      jwt_payload.present?
+      # A cross-site form can send an `id_token` param, but it can't set the Authorization header.
+      id_token_from_authorization_header.present? && jwt_payload.present?
     end
   end
 end
