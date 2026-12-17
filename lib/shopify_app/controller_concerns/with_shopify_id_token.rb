@@ -42,7 +42,7 @@ module ShopifyApp
     end
 
     def id_token_from_url_param
-      params["id_token"]
+      params["id_token"] if params["id_token"].is_a?(String)
     end
   end
 end

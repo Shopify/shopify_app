@@ -83,6 +83,17 @@ module ShopifyApp
       assert_redirected_to_top_level(shopify_domain)
     end
 
+    test "#new with embedded_redirect_url keeps the request's params out of the debug log" do
+      ShopifyApp.configuration.embedded_redirect_url = "/a-redirect-page"
+      messages = []
+      ShopifyApp::Logger.stubs(:debug).with { |message| messages << message }
+
+      get :new, params: { shop: "my-shop", embedded: "1", id_token: "an-id-token", hmac: "an-hmac" }
+
+      assert_includes messages, "Redirecting to /a-redirect-page"
+      assert_empty messages.grep(/an-id-token|an-hmac/)
+    end
+
     test "#new redirects to the embedded url if a valid shop param exists and embedded param exists" do
       ShopifyApp.configuration.embedded_redirect_url = "/a-redirect-page"
       shopify_domain = "my-shop.myshopify.com"
@@ -378,6 +389,16 @@ module ShopifyApp
       assert_nil session[:foo]
       assert_redirected_to login_path
       assert_equal "Successfully logged out", flash[:notice]
+    end
+
+    test "#destroy should clear the Shopify session cookie" do
+      cookie_name = ShopifyAPI::Auth::Oauth::SessionCookie::SESSION_COOKIE_NAME
+      cookies.encrypted[cookie_name] = "offline_shop1.myshopify.com"
+
+      get :destroy
+
+      assert_nil cookies.encrypted[cookie_name]
+      assert_redirected_to login_path
     end
 
     test "#destroy should redirect with notice in spanish" do

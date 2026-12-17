@@ -12,12 +12,14 @@ module ShopifyApp
       ].freeze
 
       UNIFIED_ADMIN_STORE_HANDLE_REGEX = /\A[a-z0-9_-]+\z/
+      HOSTNAME_REGEX = /\A[a-z0-9_-]+(\.[a-z0-9_-]+)+\z/
 
       def sanitize_shop_domain(shop_domain)
         return unless shop_domain.is_a?(String)
 
         uri = uri_from_shop_domain(shop_domain)
         return if uri.nil? || uri.host.nil?
+        return unless uri.host.match?(HOSTNAME_REGEX)
 
         trusted_domains.each do |trusted_domain|
           no_shop_name_in_subdomain = uri.host == trusted_domain
