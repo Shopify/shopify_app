@@ -1,5 +1,6 @@
 Unreleased
 ----------
+- Restore OAuth callback redirects for valid unified Admin hosts.
 
 ### Patch Changes
 
