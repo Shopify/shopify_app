@@ -1,4 +1,14 @@
-# using the default shipit config
+# Building and publishing the gem does not require its runtime or development dependencies.
+dependencies:
+  override: []
+
+deploy:
+  override:
+    - >-
+      release-gem shopify_app.gemspec sh -c
+      'gem build shopify_app.gemspec --output shopify_app.gem &&
+      gem push shopify_app.gem --host https://rubygems.org'
+
 ci:
   hide:
     - code-review/policial
