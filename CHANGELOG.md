@@ -1,5 +1,6 @@
 Unreleased
 ----------
+- Update the Cloudflare tunnel `config.hosts` regex in the install generator and README to support subdomains under `trycloudflare.com` (for example, `<name>.z1.trycloudflare.com`).
 
 23.0.6 (December 17, 2026)
 ----------
