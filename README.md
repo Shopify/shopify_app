@@ -128,7 +128,7 @@ Rails.application.configure do
   # Allow ngrok tunnels for secure Shopify OAuth redirects
   config.hosts = (config.hosts rescue []) << /[-\w]+\.ngrok\.io/
   # Allow Cloudflare tunnels for secure Shopify OAuth redirects
-  config.hosts = (config.hosts rescue []) << /[-\w]+\.trycloudflare\.com/
+  config.hosts = (config.hosts rescue []) << /(?:[-\w]+\.)+trycloudflare\.com/
   
   # Or to allow all hosts in development (less secure):
   # config.hosts.clear

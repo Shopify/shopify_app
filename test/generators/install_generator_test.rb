@@ -112,7 +112,25 @@ class InstallGeneratorTest < Rails::Generators::TestCase
       assert_match "Allow ngrok tunnels for secure Shopify OAuth redirects\n", config
       assert_match "config.hosts = (config.hosts rescue []) << /[-\\w]+\\.ngrok\\.io/\n", config
       assert_match "Allow Cloudflare tunnels for secure Shopify OAuth redirects\n", config
-      assert_match "config.hosts = (config.hosts rescue []) << /[-\\w]+\\.trycloudflare\\.com/\n", config
+      assert_match "config.hosts = (config.hosts rescue []) << /(?:[-\\w]+\\.)+trycloudflare\\.com/\n", config
     end
+  end
+
+  test "Cloudflare host regex allows trycloudflare.com subdomains" do
+    regex_source = ShopifyApp::Generators::InstallGenerator::CLOUDFLARE_HOST
+    pattern = Regexp.new(regex_source.delete_prefix("/").delete_suffix("/"))
+    permissions = ActionDispatch::HostAuthorization::Permissions.new([pattern])
+
+    assert permissions.allows?("some-random-words.trycloudflare.com")
+    assert permissions.allows?("some-random-words.z1.trycloudflare.com")
+    assert permissions.allows?("some-random-words.new.trycloudflare.com")
+    assert permissions.allows?("a.b.c.trycloudflare.com")
+    assert permissions.allows?("some-random-words.z1.trycloudflare.com:3000")
+
+    refute permissions.allows?("trycloudflare.com")
+    refute permissions.allows?(".trycloudflare.com")
+    refute permissions.allows?("some-random-words..trycloudflare.com")
+    refute permissions.allows?("evil-trycloudflare.com")
+    refute permissions.allows?("some-random-words.trycloudflare.com.evil.com")
   end
 end
