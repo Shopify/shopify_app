@@ -6,6 +6,7 @@ class ShopifyAppConfigurer
       config.api_key = "key"
       config.old_secret = nil
       config.secret = "secret"
+      config.webhook_key_id = nil
       config.scope = "read_orders, read_products"
       config.shop_access_scopes = nil
       config.user_access_scopes = nil
@@ -40,6 +41,8 @@ class ShopifyAppConfigurer
       scope: ShopifyApp.configuration.scope,
       is_private: false,
       is_embedded: ShopifyApp.configuration.embedded_app,
+      old_api_secret_key: ShopifyApp.configuration.old_secret,
+      webhook_key_id: ShopifyApp.configuration.webhook_key_id,
       log_level: :off,
     )
   end

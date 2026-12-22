@@ -9,6 +9,7 @@ module ShopifyApp
 
       ShopifyAPI::Webhooks::Registry.process(
         ShopifyAPI::Webhooks::Request.new(raw_body: request.raw_post, headers: request.headers.to_h),
+        verify: false,
       )
       head(:ok)
     end

@@ -14,8 +14,8 @@ module ShopifyApp
 
     def verify_request
       data = request.raw_post
-      unless hmac_valid?(data)
-        ShopifyApp::Logger.debug("Webhook verification failed - HMAC invalid")
+      unless webhook_signature_valid?(data)
+        ShopifyApp::Logger.debug("Webhook verification failed - signature invalid")
         return head(:unauthorized)
       end
 
@@ -23,6 +23,17 @@ module ShopifyApp
         ShopifyApp::Logger.debug("Webhook verification failed - body is not a JSON object")
         head(:bad_request)
       end
+    end
+
+    def webhook_signature_valid?(data)
+      secrets = [ShopifyApp.configuration.secret, ShopifyApp.configuration.old_secret].reject(&:blank?)
+      expected_key_id = ShopifyApp.configuration.webhook_key_id.presence || ShopifyApp.configuration.api_key.presence
+      ShopifyAPI::Webhooks::Rfc9421Validator.validate_request(
+        raw_body: data,
+        headers: request.headers.to_h,
+        secrets: secrets,
+        expected_key_id: expected_key_id,
+      )
     end
 
     def shop_domain

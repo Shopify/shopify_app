@@ -9,6 +9,7 @@ module ShopifyApp
     attr_accessor :api_key
     attr_accessor :secret
     attr_accessor :old_secret
+    attr_accessor :webhook_key_id
     attr_accessor :scope
     attr_writer :shop_access_scopes
     attr_writer :user_access_scopes

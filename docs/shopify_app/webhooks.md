@@ -25,6 +25,18 @@ This will add a new controller, job, and route to your application. The controll
 rails g shopify_app:add_declarative_webhook --topic Product --path webhooks/product_events
 ```
 
+### RFC 9421 Signature Verification
+Shopify signs each delivery attempt for five minutes with per-attempt RFC 9421 (`tag="shopify-webhook-v1"`) headers (`Content-Digest`, `Signature-Input`, `Signature`). `ShopifyApp::WebhookVerification` verifies the signed `created` and `expires` timestamps with 30 seconds of clock tolerance, falling back to legacy `[X-]Shopify-Hmac-SHA256` only when no `shopify-webhook-v1` signature is present.
+
+- **Validate at HTTP ingress before queueing:** Because each signed delivery attempt is valid for 5 minutes, always verify webhooks in your controller (`include ShopifyApp::WebhookVerification`) **before** enqueueing background jobs.
+- **Custom `keyid` override:** By default, `keyid` is checked against `config.api_key`. Setting `config.webhook_key_id` **replaces** the expected API key for the whole app — deliveries for another shop or signed with the app's usual API key will return `401 Unauthorized`. Use this only when your app expects a single custom key ID, such as Admin-created shop webhooks for one shop (`"shop:<shop-domain>"`) or custom-secret webhooks (`"default"`):
+
+```ruby
+ShopifyApp.configure do |config|
+  config.webhook_key_id = "shop:my-shop.myshopify.com"
+end
+```
+
 ## Manage shop-specific webhooks using `ShopifyApp::WebhooksManager`
 
 See [`ShopifyApp::WebhooksManager`](/lib/shopify_app/managers/webhooks_manager.rb).

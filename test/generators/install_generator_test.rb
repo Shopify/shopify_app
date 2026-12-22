@@ -32,6 +32,8 @@ class InstallGeneratorTest < Rails::Generators::TestCase
         ShopifyAPI::Context.setup(
               api_key: ShopifyApp.configuration.api_key,
               api_secret_key: ShopifyApp.configuration.secret,
+              old_api_secret_key: ShopifyApp.configuration.old_secret,
+              webhook_key_id: ShopifyApp.configuration.webhook_key_id,
               api_version: ShopifyApp.configuration.api_version,
               host: ENV['HOST'],
               scope: ShopifyApp.configuration.scope,
