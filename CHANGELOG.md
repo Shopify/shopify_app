@@ -2,6 +2,12 @@ Unreleased
 ----------
 - Fix the OAuth callback on Ruby 4.0 with Rails 8: `LoginProtection#return_address_with_params` used `CGI.parse`, which Ruby 4.0 removed, and now uses `Rack::Utils.parse_query`.
 
+### Minor Changes
+
+- `ShopifyApp::WebhookVerification` now verifies per-attempt RFC 9421 (`tag="shopify-webhook-v1"`) webhook signatures (`Content-Digest`, `Signature-Input`, `Signature`) via `ShopifyAPI::Webhooks::Rfc9421Validator`, falling back to legacy `[X-]Shopify-Hmac-SHA256` only when no `shopify-webhook-v1` signature is present (a present but expired or invalid `shopify-webhook-v1` signature fails closed with `401 Unauthorized` even when legacy HMAC is valid).
+- Added optional `ShopifyApp.configuration.webhook_key_id` to override the app-wide expected RFC 9421 `keyid` (defaults to `config.api_key`).
+- Added `authorized_rfc9421_webhook_headers!` (and `build_rfc9421_webhook_headers`) to `ShopifyApp::TestHelpers::WebhookVerificationHelper` for controller tests.
+
 23.0.6 (December 17, 2026)
 ----------
 

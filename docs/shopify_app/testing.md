@@ -17,6 +17,8 @@ require 'action_controller/base'
 require 'shopify_app/test_helpers/webhook_verification_helper'
 ```
 
+Include `ShopifyApp::TestHelpers::WebhookVerificationHelper` to sign controller test requests with either `authorized_rfc9421_webhook_headers!(body: raw_json)` (RFC 9421 `shopify-webhook-v1`) or `authorized_webhook_verification_headers!(params)` (legacy HMAC).
+
 A test helper that allows you to stub out a shopify_app session in controllers that include `ShopifyApp::LoginProtection`, to use this helper, you need to `require` it directly.
 
 Example Usage:

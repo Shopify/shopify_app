@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../test_helper"
+require "shopify_app/test_helpers/webhook_verification_helper"
 require "action_controller"
 require "action_controller/base"
 
@@ -20,12 +21,16 @@ class WebhookVerificationController < ActionController::Base
 end
 
 class WebhookVerificationTest < ActionController::TestCase
+  include ShopifyApp::TestHelpers::WebhookVerificationHelper
+
   tests WebhookVerificationController
 
   setup do
     ShopifyApp.configure do |config|
+      config.api_key = "test_api_key"
       config.secret = "secret"
       config.old_secret = "old_secret"
+      config.webhook_key_id = nil
     end
   end
 
@@ -151,7 +156,220 @@ class WebhookVerificationTest < ActionController::TestCase
     end
   end
 
+  test "rfc9421 valid classic webhook succeeds without legacy hmac" do
+    with_application_test_routes do
+      post_rfc9421_signed('{"foo":"anything"}', "secret", use_new_headers: false)
+      assert_response :ok
+    end
+  end
+
+  test "rfc9421 valid events webhook succeeds without legacy hmac" do
+    with_application_test_routes do
+      post_rfc9421_signed('{"foo":"anything"}', "secret", use_new_headers: true)
+      assert_response :ok
+    end
+  end
+
+  test "rfc9421 fresh retry with new timestamps succeeds" do
+    with_application_test_routes do
+      body = '{"id":42}'
+      now = Time.now.to_i
+      post_rfc9421_signed(body, "secret", created: now - 10, expires: now + 290)
+      assert_response :ok
+
+      post_rfc9421_signed(body, "secret", created: now, expires: now + 300)
+      assert_response :ok
+    end
+  end
+
+  test "rfc9421 old_secret rotation succeeds" do
+    with_application_test_routes do
+      post_rfc9421_signed('{"foo":"anything"}', "old_secret")
+      assert_response :ok
+    end
+  end
+
+  test "rfc9421 expired replay returns unauthorized even with valid legacy hmac" do
+    with_application_test_routes do
+      body = '{"foo":"anything"}'
+      now = Time.now.to_i
+      @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] =
+        Base64.strict_encode64(OpenSSL::HMAC.digest("sha256", "secret", body))
+      post_rfc9421_signed(body, "secret", created: now - 600, expires: now - 300)
+      assert_response :unauthorized
+    end
+  end
+
+  test "rfc9421 tampered body returns unauthorized with no legacy fallback" do
+    with_application_test_routes do
+      signed_body = '{"foo":"original"}'
+      tampered_body = '{"foo":"tampered"}'
+      @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] =
+        Base64.strict_encode64(OpenSSL::HMAC.digest("sha256", "secret", tampered_body))
+      set_rfc9421_headers(signed_body, "secret")
+      post :webhook_action, body: tampered_body
+      assert_response :unauthorized
+    end
+  end
+
+  test "rfc9421 tampered shopify header returns unauthorized" do
+    with_application_test_routes do
+      body = '{"foo":"anything"}'
+      set_rfc9421_headers(body, "secret")
+      @request.headers["HTTP_X_SHOPIFY_TOPIC"] = "orders/cancelled"
+      post :webhook_action, body: body
+      assert_response :unauthorized
+    end
+  end
+
+  test "rfc9421 reverse proxy host rewrite still succeeds" do
+    with_application_test_routes do
+      @request.headers["HTTP_HOST"] = "internal-proxy.local:3000"
+      @request.headers["HTTP_X_FORWARDED_HOST"] = "public.example.com"
+      post_rfc9421_signed('{"foo":"anything"}', "secret")
+      assert_response :ok
+    end
+  end
+
+  test "rfc9421 multi-entry dictionary with wba sig1 succeeds" do
+    with_application_test_routes do
+      body = '{"foo":"anything"}'
+      set_rfc9421_headers(body, "secret")
+      @request.headers["HTTP_SIGNATURE_INPUT"] += ', sig1=("@method" "content-digest");' \
+        'created=1791396000;expires=1791396300;keyid="wba-key";tag="web-bot-auth"'
+      @request.headers["HTTP_SIGNATURE"] += ", sig1=:AAAA:"
+      post :webhook_action, body: body
+      assert_response :ok
+    end
+  end
+
+  test "wba sig1-only signature falls back to legacy hmac" do
+    with_application_test_routes do
+      @request.headers["HTTP_SIGNATURE_INPUT"] = 'sig1=("@method" "content-digest");' \
+        'created=1791396000;expires=1791396300;keyid="wba-key";tag="web-bot-auth"'
+      @request.headers["HTTP_SIGNATURE"] = "sig1=:AAAA:"
+      post_signed('{"foo":"anything"}', "secret")
+      assert_response :ok
+    end
+  end
+
+  test "malformed signature-input fails closed even with valid legacy hmac" do
+    with_application_test_routes do
+      @request.headers["HTTP_SIGNATURE_INPUT"] = 'shopify-webhook=("unterminated'
+      @request.headers["HTTP_SIGNATURE"] = "shopify-webhook=:AAAA:"
+      post_signed('{"foo":"anything"}', "secret")
+      assert_response :unauthorized
+    end
+  end
+
+  test "rfc9421 enforces api_key as default keyid and honors webhook_key_id override" do
+    with_application_test_routes do
+      body = '{"foo":"anything"}'
+
+      # Mismatched keyid rejected by default
+      post_rfc9421_signed(body, "secret", key_id: "shop:snowdevil.myshopify.com")
+      assert_response :unauthorized
+
+      # Accepted when webhook_key_id override matches
+      ShopifyApp.configuration.webhook_key_id = "shop:snowdevil.myshopify.com"
+      post_rfc9421_signed(body, "secret", key_id: "shop:snowdevil.myshopify.com")
+      assert_response :ok
+
+      # Accepted for custom-secret webhooks with keyid="default"
+      ShopifyApp.configuration.webhook_key_id = "default"
+      post_rfc9421_signed(body, "secret", key_id: "default")
+      assert_response :ok
+    end
+  end
+
+  test "rfc9421 multi-entry dual-secret rotation matches shopify-webhook-2 by tag" do
+    with_application_test_routes do
+      ShopifyApp.configuration.old_secret = "old_secret"
+      body = '{"foo":"anything"}'
+      set_rfc9421_headers(body, "old_secret", label: "shopify-webhook-2")
+      sig_input_2 = @request.headers["HTTP_SIGNATURE_INPUT"]
+      sig_2 = @request.headers["HTTP_SIGNATURE"]
+
+      set_rfc9421_headers(body, "unknown_new_secret", label: "shopify-webhook")
+      @request.headers["HTTP_SIGNATURE_INPUT"] = "#{@request.headers["HTTP_SIGNATURE_INPUT"]}, #{sig_input_2}"
+      @request.headers["HTTP_SIGNATURE"] = "#{@request.headers["HTTP_SIGNATURE"]}, #{sig_2}"
+
+      post :webhook_action, body: body
+      assert_response :ok
+    end
+  end
+
+  test "rfc9421 rejects tampered shop-domain and webhook-id headers" do
+    with_application_test_routes do
+      body = '{"foo":"anything"}'
+
+      set_rfc9421_headers(body, "secret")
+      @request.headers["HTTP_X_SHOPIFY_SHOP_DOMAIN"] = "evil.myshopify.com"
+      post :webhook_action, body: body
+      assert_response :unauthorized
+
+      set_rfc9421_headers(body, "secret")
+      @request.headers["HTTP_X_SHOPIFY_WEBHOOK_ID"] = "tampered-webhook-id"
+      post :webhook_action, body: body
+      assert_response :unauthorized
+    end
+  end
+
+  test "rfc9421 valid signature with non-json body returns bad request" do
+    with_application_test_routes do
+      post_rfc9421_signed("not json", "secret")
+      assert_response :bad_request
+    end
+  end
+
   private
+
+  def set_rfc9421_headers(
+    body,
+    secret,
+    use_new_headers: false,
+    key_id: "test_api_key",
+    created: Time.now.to_i,
+    expires: nil,
+    label: "shopify-webhook"
+  )
+    prefix = use_new_headers ? "shopify" : "x-shopify"
+    rack_headers = build_rfc9421_webhook_headers(
+      body: body,
+      use_new_headers: use_new_headers,
+      secret: secret,
+      key_id: key_id,
+      created: created,
+      expires: expires,
+      label: label,
+      headers: {
+        "#{prefix}-topic" => "orders/create",
+        "#{prefix}-shop-domain" => "snowdevil.myshopify.com",
+        "#{prefix}-webhook-id" => "wh-123",
+      },
+    )
+    rack_headers.each { |k, v| @request.headers[k] = v }
+  end
+
+  def post_rfc9421_signed(
+    body,
+    secret,
+    use_new_headers: false,
+    key_id: "test_api_key",
+    created: Time.now.to_i,
+    expires: nil,
+    action: :webhook_action
+  )
+    set_rfc9421_headers(
+      body,
+      secret,
+      use_new_headers: use_new_headers,
+      key_id: key_id,
+      created: created,
+      expires: expires,
+    )
+    post action, body: body
+  end
 
   def post_signed(body, secret, use_new_headers: false, action: :webhook_action)
     @request.headers["CONTENT_TYPE"] = "application/json"
