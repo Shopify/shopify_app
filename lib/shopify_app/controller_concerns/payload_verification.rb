@@ -25,6 +25,12 @@ module ShopifyApp
       end
     end
 
+    def json_object?(data)
+      data.start_with?("{") && JSON.parse(data).is_a?(Hash)
+    rescue JSON::ParserError
+      false
+    end
+
     # Retrieves Shopify headers with fallback to legacy format.
     # New headers (shopify-*) take precedence over legacy (X-Shopify-*).
     def shopify_header(name)

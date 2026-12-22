@@ -62,6 +62,8 @@ class WebhookVerificationTest < ActionController::TestCase
           '"foo"',
           "not json",
           "{",
+          ' {"foo":"anything"}',
+          "\n{\"foo\":\"anything\"}",
           '/*=*/{"shop_domain":"other.myshopify.com"}/*&shop=mine.myshopify.com&~=*/',
         ].each do |body|
           post_signed(body, "secret", use_new_headers: use_new_headers)

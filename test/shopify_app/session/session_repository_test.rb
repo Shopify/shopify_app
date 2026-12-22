@@ -130,6 +130,23 @@ module ShopifyApp
       SessionRepository.load_session(mock_session_id)
     end
 
+    test ".load_session returns the user session stored for the shop in the session id" do
+      SessionRepository.user_storage = InMemoryUserSessionStore
+
+      session = mock_shopify_session
+      InMemoryUserSessionStore.stubs(:retrieve_by_shopify_user_id).with("1234").returns(session)
+
+      assert_equal session, SessionRepository.load_session("#{mock_shopify_domain}_1234")
+    end
+
+    test ".load_session returns nil when the stored user session belongs to another shop" do
+      SessionRepository.user_storage = InMemoryUserSessionStore
+
+      InMemoryUserSessionStore.stubs(:retrieve_by_shopify_user_id).with("1234").returns(mock_shopify_session)
+
+      assert_nil SessionRepository.load_session("other-shop.myshopify.com_1234")
+    end
+
     test ".load_session loads a shop session" do
       SessionRepository.shop_storage = InMemoryShopSessionStore
 

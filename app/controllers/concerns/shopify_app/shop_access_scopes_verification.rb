@@ -31,7 +31,12 @@ module ShopifyApp
       ShopifyApp.configuration.shop_access_scopes_strategy.update_access_scopes?(current_shopify_domain)
     end
 
+    # Defers to the controller's own current_shopify_domain, such as the one from EnsureHasSession, when it has one.
     def current_shopify_domain
+      defined?(super) ? super : requested_shop_domain_for_scopes
+    end
+
+    def requested_shop_domain_for_scopes
       return if params[:shop].blank?
 
       ShopifyApp::Utils.sanitize_shop_domain(params[:shop])

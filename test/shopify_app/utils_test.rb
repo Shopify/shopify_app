@@ -90,6 +90,23 @@ class UtilsTest < ActiveSupport::TestCase
     end
   end
 
+  [
+    "attacker.example;.myshopify.com",
+    "https://attacker.example;.myshopify.com",
+    "attacker.example,.myshopify.com",
+    "*.myshopify.com",
+    "my'shop.myshopify.com",
+    "my-shop..myshopify.com",
+  ].each do |bad_url|
+    test "sanitize_shop_domain rejects a host with characters that aren't valid in a hostname (#{bad_url})" do
+      assert_nil ShopifyApp::Utils.sanitize_shop_domain(bad_url)
+    end
+  end
+
+  test "sanitize_shop_domain keeps underscores and hyphens in a shop domain" do
+    assert_equal "my_shop-1.myshopify.com", ShopifyApp::Utils.sanitize_shop_domain("my_shop-1.myshopify.com")
+  end
+
   [1234, true, false, nil, ["store.myshopify.com"], { shop: "store.myshopify.com" }].each do |bad_value|
     test "sanitize_shop_domain rejects a non-String value (#{bad_value.inspect})" do
       assert_nil ShopifyApp::Utils.sanitize_shop_domain(bad_value)

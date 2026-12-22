@@ -9,9 +9,15 @@ module ShopifyApp
     private
 
     def verify_request
-      unless hmac_valid?(request.raw_post)
-        head(:unauthorized)
+      data = request.raw_post
+      unless hmac_valid?(data)
         ShopifyApp::Logger.debug("Extension verification failed due to invalid HMAC")
+        return head(:unauthorized)
+      end
+
+      unless json_object?(data)
+        ShopifyApp::Logger.debug("Extension verification failed - body is not a JSON object")
+        head(:bad_request)
       end
     end
   end

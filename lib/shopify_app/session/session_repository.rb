@@ -73,7 +73,9 @@ module ShopifyApp
         else
           user = id.split("_").last
           ShopifyApp::Logger.debug("Loading session by user_id - user: #{user}")
-          retrieve_user_session_by_shopify_user_id(user)
+          session = retrieve_user_session_by_shopify_user_id(user)
+          # An online session id is "<shop>_<user_id>": only return a session stored for that shop.
+          session if session&.shop == id.delete_suffix("_#{user}")
         end
       end
 

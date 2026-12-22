@@ -389,6 +389,15 @@ class LoginProtectionControllerTest < ActionController::TestCase
     end
   end
 
+  test "#activate_shopify_session with no Shopify session, redirects to the login url without a shop array" do
+    with_application_test_routes do
+      ::ShopifyAPI::Utils::SessionUtils.stubs(:current_session_id).returns(nil)
+      get :index, params: { shop: ["other-shop.myshopify.com"] }
+      assert_redirected_to "/login?shop="
+      assert_equal "/?shop=", session[:return_to]
+    end
+  end
+
   test '#activate_shopify_session with no Shopify session, redirects to a custom config login url \
         with non-String shop param' do
     with_custom_login_url "https://domain.com/custom/route/login" do
@@ -425,6 +434,16 @@ class LoginProtectionControllerTest < ActionController::TestCase
       request.headers["Referer"] = "https://example.com/?id=123"
       post :index, params: { id: "123", shop: "foobar" }
       assert_equal "/?id=123&shop=foobar.myshopify.com", session[:return_to]
+    end
+  end
+
+  test "#activate_shopify_session with no Shopify session, when the request is a POST, sanitizes a shop in the body" do
+    with_application_test_routes do
+      ::ShopifyAPI::Utils::SessionUtils.stubs(:current_session_id).returns(nil)
+      request.headers["Referer"] = "https://example.com/?id=123"
+      request.env["QUERY_STRING"] = "shop[name]=foobar"
+      post :index, params: { id: "123", shop: "https://example.com" }
+      assert_equal "/?id=123&shop=", session[:return_to]
     end
   end
 

@@ -28,11 +28,17 @@ class ExtensionVerificationControllerTest < ActionController::TestCase
 
   test "responds ok when hmac is correct" do
     with_application_test_routes do
-      params = { foo: "anything" }
-      valid_hmac = "yCGX/RrK4fcuNtr3ztk5tQGsOBjcAzHpGLdMUrbV8yI="
-      @request.headers["HTTP_X_SHOPIFY_HMAC_SHA256"] = valid_hmac
-      post "extension_action", params: params
+      post_signed('{"foo":"anything"}', "HTTP_X_SHOPIFY_HMAC_SHA256")
       assert_response :ok
+    end
+  end
+
+  test "returns bad request when the signed body is not a JSON object" do
+    with_application_test_routes do
+      ["foo=anything", "[1]", '"foo"', "not json", "{", ' {"foo":"anything"}'].each do |body|
+        post_signed(body, "HTTP_X_SHOPIFY_HMAC_SHA256")
+        assert_response :bad_request
+      end
     end
   end
 
@@ -45,10 +51,7 @@ class ExtensionVerificationControllerTest < ActionController::TestCase
 
   test "responds ok when hmac is correct with new header format" do
     with_application_test_routes do
-      params = { foo: "anything" }
-      valid_hmac = "yCGX/RrK4fcuNtr3ztk5tQGsOBjcAzHpGLdMUrbV8yI="
-      @request.headers["HTTP_SHOPIFY_HMAC_SHA256"] = valid_hmac
-      post "extension_action", params: params
+      post_signed('{"foo":"anything"}', "HTTP_SHOPIFY_HMAC_SHA256")
       assert_response :ok
     end
   end
@@ -62,6 +65,12 @@ class ExtensionVerificationControllerTest < ActionController::TestCase
   end
 
   private
+
+  def post_signed(body, header_key)
+    @request.headers["CONTENT_TYPE"] = "application/json"
+    @request.headers[header_key] = Base64.strict_encode64(OpenSSL::HMAC.digest("sha256", "secret", body))
+    post :extension_action, body: body
+  end
 
   def with_application_test_routes
     with_routing do |set|

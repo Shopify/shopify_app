@@ -62,4 +62,33 @@ class CsrfProtectionTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
   end
+
+  test "it raises an invalid authenticity token error if a valid session token is only in the form body" do
+    assert_raises ActionController::InvalidAuthenticityToken do
+      post "/csrf_protection_test", params: { id_token: session_token_for_another_shop }
+    end
+  end
+
+  test "it raises an invalid authenticity token error if a valid session token is only in the query string" do
+    assert_raises ActionController::InvalidAuthenticityToken do
+      post "/csrf_protection_test?id_token=#{session_token_for_another_shop}"
+    end
+  end
+
+  private
+
+  def session_token_for_another_shop
+    jwt_payload = {
+      iss: "iss",
+      dest: "https://another-shop.myshopify.com",
+      aud: ShopifyAPI::Context.api_key,
+      sub: "2",
+      exp: (Time.now + 10).to_i,
+      nbf: 1234,
+      iat: 1234,
+      jti: "8765",
+      sid: "def456",
+    }
+    JWT.encode(jwt_payload, ShopifyAPI::Context.api_secret_key, "HS256")
+  end
 end

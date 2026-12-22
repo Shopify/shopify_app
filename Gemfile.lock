@@ -1,11 +1,11 @@
 PATH
   remote: .
   specs:
-    shopify_app (23.0.5)
+    shopify_app (23.0.6)
       addressable (~> 2.7)
       rails (>= 7.1, < 9)
       redirect_safely (~> 1.0)
-      shopify_api (>= 16.4.1, < 17)
+      shopify_api (>= 16.4.2, < 17)
       sprockets-rails
 
 GEM
@@ -129,7 +129,7 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (2.7.2)
-    jwt (3.1.2)
+    jwt (3.4.0)
       base64
     language_server-protocol (3.17.0.3)
     logger (1.7.0)
@@ -271,16 +271,17 @@ GEM
     ruby-progressbar (1.13.0)
     ruby2_keywords (0.0.5)
     securerandom (0.4.1)
-    shopify_api (16.4.1)
+    shopify_api (16.4.2)
       activesupport
       addressable (~> 2.7)
       concurrent-ruby
       hash_diff
       httparty
-      jwt
+      jwt (>= 2.10.3, != 3.1.2, != 3.1.1, != 3.1.0, != 3.0.0)
       logger
       oj
       openssl
+      ostruct
       securerandom
       sorbet-runtime
       zeitwerk (~> 2.5)
@@ -345,4 +346,4 @@ DEPENDENCIES
   webmock
 
 BUNDLED WITH
-   2.4.10
+   2.7.2
