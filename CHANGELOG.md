@@ -1,5 +1,6 @@
 Unreleased
 ----------
+- Restore OAuth callback redirects for valid unified Admin hosts.
 - Fix the OAuth callback on Ruby 4.0 with Rails 8: `LoginProtection#return_address_with_params` used `CGI.parse`, which Ruby 4.0 removed, and now uses `Rack::Utils.parse_query`.
 
 23.0.6 (December 17, 2026)
