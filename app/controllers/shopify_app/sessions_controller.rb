@@ -7,7 +7,19 @@ module ShopifyApp
 
     layout false, only: :new
 
-    after_action only: [:new, :create, :patch_shopify_id_token] do |controller|
+    # An embedded app's pages can be framed by the shop being logged into and by the Shopify admin.
+    content_security_policy(if: -> { ShopifyApp.configuration.embedded_app? }) do |policy|
+      policy.frame_ancestors(-> do
+        domain_host = login_flow_shopify_domain || "*.#{ShopifyApp.configuration.myshopify_domain}"
+        [
+          "#{ShopifyAPI::Context.host_scheme}://#{domain_host}",
+          "https://admin.#{ShopifyApp.configuration.unified_admin_domain}",
+        ]
+      end)
+    end
+
+    after_action only: [:new, :create, :patch_shopify_id_token],
+      if: -> { ShopifyApp.configuration.embedded_app? } do |controller|
       controller.response.headers.except!("X-Frame-Options")
     end
 
@@ -20,6 +32,8 @@ module ShopifyApp
     end
 
     def patch_shopify_id_token
+      return head(:bad_request) unless shopify_reload_path_valid?
+
       render(layout: "shopify_app/layouts/app_bridge")
     end
 
@@ -29,6 +43,7 @@ module ShopifyApp
     end
 
     def destroy
+      clear_shopify_session
       reset_session
       flash[:notice] = I18n.t(".logged_out")
       ShopifyApp::Logger.debug("Session destroyed")
@@ -37,6 +52,19 @@ module ShopifyApp
     end
 
     private
+
+    # App Bridge loads the shopify-reload param next, so when the request has one it must be a single path on
+    # this app: it starts with one slash and has no tab, line feed, or carriage return.
+    def shopify_reload_path_valid?
+      # Only `&` separates params, as in the browser that reads this param next
+      query = Rack::Utils.parse_query(request.query_string, "&")
+      return true unless query.key?("shopify-reload")
+
+      shopify_reload = query["shopify-reload"]
+      shopify_reload.is_a?(String) &&
+        shopify_reload.valid_encoding? &&
+        shopify_reload.match?(%r{\A/(?![/\\])[^\t\n\r]*\z})
+    end
 
     def authenticate
       return render_invalid_shop_error unless sanitized_shop_name.present?

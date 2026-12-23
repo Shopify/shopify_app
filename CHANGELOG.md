@@ -1,6 +1,33 @@
 Unreleased
 ----------
 - Restore OAuth callback redirects for valid unified Admin hosts.
+- Fix the OAuth callback on Ruby 4.0 with Rails 8: `LoginProtection#return_address_with_params` used `CGI.parse`, which Ruby 4.0 removed, and now uses `Rack::Utils.parse_query`.
+
+23.0.6 (December 17, 2026)
+----------
+
+### Patch Changes
+
+Harden request validation:
+
+- `AppProxyVerification` now responds with 403 when `ShopifyApp.configuration.secret` is blank, when a request repeats the `signature` param (instead of raising `NoMethodError`), and unless `timestamp` is within 90 seconds of the current time, `shop` is a shop domain such as `example.myshopify.com`, `path_prefix` starts with `/`, and `logged_in_customer_id` is empty or digits. It also responds with 403 when one of those four params has no value, when another param's name starts with one of those names in brackets or followed by a bracket, such as `shop[]` or `[shop]`, and when the decoded query string has more than one place where those four params could start. An app proxy param of your own whose name ends in one of those names, such as `customer_timestamp`, is still accepted when another of the four sorts between it and the name it ends in. Rename one that isn't, such as `start_timestamp`, which sorts between `shop` and `timestamp`. Finally, it responds with 403 unless `params` has the same four values as the signed query string, so a request is rejected when its body or a route segment supplies one of them with a different value, or supplies one that the query string doesn't have.
+- `WebhookVerification` now responds with 400 to a signed request whose body has whitespace before the opening `{`, and `ExtensionVerificationController` responds with 400 to a signed request whose body isn't a JSON object.
+- `CsrfProtection` now skips the CSRF token check only when the session token is in the `Authorization` header. A non-GET request that sends the session token only as an `id_token` param must also send a valid CSRF token.
+- `SessionRepository.load_session` now returns an online session only when its `shop` matches the shop in the session ID. If the stored session belongs to another shop, it returns `nil` and the app authenticates again.
+- The `patch_shopify_id_token` page now responds with 400 when the request has a `shopify-reload` param that isn't a path on the app: it must start with a single `/`, and appear only once.
+- `ShopifyApp::Utils.sanitize_shop_domain` now returns `nil` when the host has any character other than `a-z`, `0-9`, `_`, `-`, and `.`, and `sanitized_params` returns `nil` for a `shop` param that is an array. On a POST, `sanitized_params` also sanitizes a `shop` in the request body when the query string has a `shop` hash.
+- `ShopAccessScopesVerification` no longer overrides `current_shopify_domain` in a controller that already has one, so a controller that also includes `EnsureHasSession` gets the authenticated shop and checks that shop's access scopes.
+- An `id_token` param that isn't a string is now ignored instead of raising `TypeError`.
+
+Improve redaction:
+
+- The debug log entry for a redirect to `embedded_redirect_url` now has the path only, without the request's params.
+
+Misc changes:
+
+- Require `shopify_api` 16.4.2 or later.
+- `SessionsController#destroy` now clears the `shopify_app_session` cookie as well as the Rails session.
+- `SessionsController` now sends a `frame-ancestors` Content Security Policy when the app is embedded: the shop being logged into, or any `myshopify.com` shop when the request names none, and the Shopify admin. When the app isn't embedded it sends no `frame-ancestors` and keeps the `X-Frame-Options` header.
 
 23.0.5 (December 7, 2026)
 ----------

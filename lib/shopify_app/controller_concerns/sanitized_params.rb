@@ -28,8 +28,11 @@ module ShopifyApp
     def sanitized_params
       parameters = request.post? ? request.request_parameters : request.query_parameters
       parameters.clone.tap do |params_copy|
-        if params[:shop].is_a?(String)
+        # A hash is left alone so that the params of a Shop model form pass through.
+        if params[:shop].is_a?(String) || params[:shop].is_a?(Array)
           params_copy[:shop] = sanitize_shop_param(params)
+        elsif params_copy[:shop].is_a?(String) || params_copy[:shop].is_a?(Array)
+          params_copy[:shop] = sanitize_shop_param(params_copy)
         end
       end
     end
