@@ -1,6 +1,7 @@
 Unreleased
 ----------
 - Fix the OAuth callback on Ruby 4.0 with Rails 8: `LoginProtection#return_address_with_params` used `CGI.parse`, which Ruby 4.0 removed, and now uses `Rack::Utils.parse_query`.
+- Saving a shop no longer checks that its `shopify_domain` is unique when the domain hasn't changed. That check compares `LOWER(shopify_domain)`, which the index from the `create_shops` migration can't serve on databases such as PostgreSQL, so every save of a shop read the whole `shops` table.
 
 23.0.6 (December 17, 2026)
 ----------

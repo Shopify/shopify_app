@@ -6,7 +6,9 @@ module ShopifyApp
     include ::ShopifyApp::SessionStorage
 
     included do
-      validates :shopify_domain, presence: true, uniqueness: { case_sensitive: false }
+      validates :shopify_domain,
+        presence: true,
+        uniqueness: { case_sensitive: false, if: :will_save_change_to_shopify_domain? }
     end
 
     def with_shopify_session(auto_refresh: true, &block)

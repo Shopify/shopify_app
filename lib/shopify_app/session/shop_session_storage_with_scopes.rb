@@ -12,7 +12,9 @@ module ShopifyApp
           "refresh_token, and refresh_token_expires_at automatically.",
         "24.0.0",
       )
-      validates :shopify_domain, presence: true, uniqueness: { case_sensitive: false }
+      validates :shopify_domain,
+        presence: true,
+        uniqueness: { case_sensitive: false, if: :will_save_change_to_shopify_domain? }
     end
 
     class_methods do
